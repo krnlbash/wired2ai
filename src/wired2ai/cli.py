@@ -51,6 +51,8 @@ def parser() -> argparse.ArgumentParser:
     triage.add_argument("--max-file-mib", type=bounded_int(1, 256), default=32, help="Maximum complete snapshot size (default: 32)")
     web = commands.add_parser("web", help="Make bounded GET requests to an explicit HTTP(S) target")
     web.add_argument("target")
+    web.add_argument("--ca-bundle", type=Path, metavar="FILE",
+                     help="Certificate-only PEM trust bundle for HTTPS; verification stays enabled (maximum 1 MiB, 256 certificates)")
     web.add_argument("--probe-paths", action="store_true", help="Also check robots.txt, .git/HEAD, .env and a missing-path control relative to the URL's directory")
     web.add_argument("--max-requests", type=bounded_int(1, 20), default=10, help="Total GET budget, including redirects (default: 10)")
     for command in (triage, web):
@@ -101,7 +103,8 @@ def main(argv: list[str] | None = None) -> int:
             limits["max_http_requests"] = args.max_requests
             report = Report("web", {"kind": "url", "url": display_url(target)}, limits)
             with tempfile.TemporaryDirectory(prefix="wired2ai-web-") as directory:
-                collect_web(report, target, runner, Path(directory), args.probe_paths, args.max_requests)
+                collect_web(report, target, runner, Path(directory), args.probe_paths, args.max_requests,
+                            ca_bundle=args.ca_bundle)
         else:
             limits["max_file_bytes"] = args.max_file_mib * 1024 * 1024
             with snapshot_input(args.target, limits["max_file_bytes"]) as source:

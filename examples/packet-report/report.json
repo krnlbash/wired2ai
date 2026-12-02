@@ -2,10 +2,10 @@
   "schema_version": "0.1",
   "tool": {
     "name": "wired2ai",
-    "version": "0.2.0a3"
+    "version": "0.3.0a1"
   },
   "category": "forensics",
-  "started_at": "2026-10-22T01:27:39.381576+00:00",
+  "started_at": "2026-10-22T06:50:07.536253+00:00",
   "target": {
     "kind": "file",
     "name": "packet-demo.pcap",
@@ -13,8 +13,8 @@
     "sha256": "752a05461e7613f2605a2d247a0dca613b3209707d53487d660d361b50e67524",
     "hash_scope": "complete snapshot",
     "format_hint": "pcap",
-    "source_mtime_ns": 1792632107537928210,
-    "source_ctime_ns": 1792632107537928210,
+    "source_mtime_ns": 1792645058935052880,
+    "source_ctime_ns": 1792650842015722446,
     "ctime_meaning": "inode change time, not creation time",
     "private_key_marker": false,
     "category_selection": "explicit"
@@ -43,8 +43,8 @@
         "sha256": "752a05461e7613f2605a2d247a0dca613b3209707d53487d660d361b50e67524",
         "hash_scope": "complete snapshot",
         "format_hint": "pcap",
-        "source_mtime_ns": 1792632107537928210,
-        "source_ctime_ns": 1792632107537928210,
+        "source_mtime_ns": 1792645058935052880,
+        "source_ctime_ns": 1792650842015722446,
         "ctime_meaning": "inode change time, not creation time",
         "private_key_marker": false
       }

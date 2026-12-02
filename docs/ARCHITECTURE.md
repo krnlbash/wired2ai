@@ -4,6 +4,8 @@ The CLI validates the command and limits. A file run acquires a complete bounded
 snapshot in a private temporary directory, records its hash and source metadata,
 then invokes shared collectors and one category module. A web run validates one
 origin/directory scope and passes every request through a bounded curl runner.
+An explicit HTTPS CA bundle is admitted and snapshotted once before that runner
+is invoked; every redirect/probe shares the same trust choice.
 Collectors append structured observations and evidence records to `Report`.
 Serialization applies defensive text handling and best-effort redaction before
 writing the JSON, evidence files and size-bounded Markdown brief.
@@ -21,7 +23,8 @@ writing the JSON, evidence files and size-bounded Markdown brief.
 | `forensics.py` | PNG, limited ZIP directory and classic PCAP parsers; ExifTool integration |
 | `packets.py` | Bounded numeric packet-header summaries for admitted PCAP/PCAPNG records; no address/payload export |
 | `pcapng.py` | Bounded PCAPNG sections/interfaces/packet metadata, exact timestamps and numeric DSB observations |
-| `web.py` | HTTP(S) scope, redirects, metadata, HTML structure and optional probes |
+| `web.py` | HTTP(S) scope, redirects, trust-policy evidence, metadata, HTML structure and optional probes |
+| `tls.py` | Bounded certificate-only CA admission, private snapshot and bundle metadata |
 | `report.py` | Common check/evidence contract, redaction, private files and Markdown budget |
 
 There is intentionally no general-purpose plugin loader in this alpha.
@@ -43,6 +46,8 @@ category data. No cloud provider SDK or Python runtime package is required.
   not a reliable cipher classifier.
 - HTTP 200 is not an exposed-secret verdict. Git/environment checks require
   recognizable content, compare a missing-path control and retain uncertainty.
+- Loading a CA bundle proves only local syntax acceptance. The requested TLS
+  policy is separate from each curl handshake result; it is not a vulnerability verdict.
 - PNG CRCs and ZIP/PCAP/PCAPNG structure checks are limited parser observations, not
   complete format conformance or malware detection.
 
@@ -51,7 +56,9 @@ category data. No cloud provider SDK or Python runtime package is required.
 `file`, `readelf`, `openssl`, `curl` and `exiftool` are optional at application
 startup. Each affected collector reports `unavailable` when its tool is absent.
 `curl` is necessary for web collection; `readelf` for detailed ELF collection.
-No fallback silently substitutes a weaker result. Tool version probes are cached
+Custom CA mode also requires curl 8.2+ CA-option support; Python `ssl` performs
+bounded local certificate parsing without an OpenSSL CLI runtime dependency.
+See [TLS scope](TLS.md). No fallback silently substitutes a weaker result. Tool version probes are cached
 within the run. Missing ExifTool does not prevent built-in forensic parsing.
 Recognized PCAP/PCAPNG inputs need no native collector: built-in signature/structure
 checks replace generic format extraction, and raw-content collectors are gated

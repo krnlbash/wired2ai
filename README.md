@@ -2,7 +2,7 @@
 
 Local CTF triage with traceable evidence for analysts and LLMs.
 
-**Version: 0.2.0a3 — bounded packet header summaries.** Maintainer: **krnlbash**.
+**Version: 0.3.0a1 — explicit HTTPS CA trust bundles.** Maintainer: **krnlbash**.
 Target platform: Kali Linux; Python 3.11+. The maintainer reports successful
 0.1.0a1 testing on Kali rolling with Python 3.14.7, including all 59 original
 tests and 60 after a local curl-diagnostic regression was added. Later changes,
@@ -19,7 +19,7 @@ send anything to an LLM, or guarantee that an LLM's conclusions are correct.
 
 | Category | Implemented | Deliberate limits |
 | --- | --- | --- |
-| Web exploitation | GET response/redirect evidence, selected headers, HTML forms/scripts, optional robots/Git HEAD/environment probes with a missing-path control | No crawler, authenticated session, JavaScript execution, fuzzing, repository download or automatic exploit validation |
+| Web exploitation | GET response/redirect evidence, explicit custom CA trust, selected headers, HTML forms/scripts, optional robots/Git HEAD/environment probes with a missing-path control | No crawler, authenticated session, JavaScript execution, fuzzing, repository download or automatic exploit validation |
 | Pwn | ELF headers, static NX/PIE/RELRO/canary indicators, libraries and selected symbols; PE32/PE32+ headers, sections, mitigation declarations, imports/exports and trailing-data accounting | No `ldd`, target execution, gadget discovery, DLL resolution or runtime protection claims |
 | Reverse engineering | ELF/PE evidence plus grouped strings/offsets and language/runtime hints; PE named/ordinal imports, exports and forwarders | No decompiler, call graph, emulator, unpacker or signature verification |
 | Cryptography | Byte statistics, bounded one-layer hex/base64 candidates, literal RSA n/e/c sanity checks, PEM public components/X.509 metadata | No factoring service, brute force, private-key dump, trust verification or encrypted-key unlocking |
@@ -81,10 +81,13 @@ the prepared source ZIP already excludes generated runs and local environments.
 .venv/bin/wired2ai triage examples/pcapng-demo.pcapng --out ./runs/pcapng-01
 .venv/bin/wired2ai triage examples/packet-demo.pcap --out ./runs/packets-01
 .venv/bin/wired2ai web 'http://127.0.0.1:8000/app/' --probe-paths --out ./runs/web-01
+.venv/bin/python examples/make_https_demo.py --out ./runs/https-demo
 ```
 
 The web example assumes **your own running local challenge server**. Tests create
 their own loopback server; no public target is needed to validate the release.
+The HTTPS demo creates its own disposable local CA and server, then writes a real
+report using `--ca-bundle`. It needs no public target or persistent trust change.
 Only inspect systems you are authorized to test.
 
 Without `--probe-paths`, web collection requests the supplied page and bounded
@@ -101,6 +104,13 @@ with no HTTP status), optional probes are skipped with an explanation. An HTTP
 Other failures retain the bounded probe behavior. Curl transport reasons appear
 in the check note; evidence retains the return code, stderr and any header-parse
 error separately.
+
+For private-CA HTTPS labs, use `--ca-bundle ./lab-ca.pem`. Peer and hostname
+verification remain enabled. The certificate-only bundle is bounded, snapshotted
+once, hashed and used for every allowed redirect/probe. Invalid bundles fail
+before a request; no private keys or certificate bodies are copied into reports.
+Custom mode requires curl 8.2+ with the relevant CA options; Linux/OpenSSL is
+the validated backend. See [HTTPS trust and limits](docs/TLS.md).
 
 `--category auto` selects RE for ELF/MZ inputs, crypto for text, and forensics for
 other files. This is a convenience heuristic; specify the category when you know
@@ -198,7 +208,7 @@ of a workflow file is not evidence of a passing run. The repository includes a [
 ## Publishing through the browser
 
 The maintainer's workflow is **GitHub browser uploads for every version**.
-The browser-upload ZIP contains all 60 repository files, including
+The browser-upload ZIP contains all 72 repository files, including
 `pyproject.toml`, `.gitignore`, and `.github/workflows/ci.yml`. Extract it on
 Windows, open the extracted folder, and drag its contents into GitHub's
 **Add file → Upload files** page. `README.md`, `pyproject.toml`, and `src/`
@@ -208,8 +218,8 @@ The archive is source-only: everything inside is intended for the repository.
 Installation uses the source command above. Uploading extracted files creates
 GitHub commits; it does not import a separate local Git history or tag. Create
 the alpha tag and pre-release through GitHub's Releases page when ready.
-The Python version `0.2.0a3` corresponds to the release label
-`v0.2.0-alpha.3`. See the [browser release guide](docs/RELEASING.md) for the
+The Python version `0.3.0a1` corresponds to the release label
+`v0.3.0-alpha.1`. See the [browser release guide](docs/RELEASING.md) for the
 complete procedure and updates to later versions.
 
 This initial implementation was developed with Codex assistance; project

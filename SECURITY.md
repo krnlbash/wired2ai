@@ -19,9 +19,16 @@ still exploit bugs in those tools. The same applies to Python and its parsers.
   access are not restricted by a kernel sandbox or cgroup.
 - No target execution, `ldd`, archive extraction, decompilation plugins, shell
   command strings, Python `eval`, authentication flow or automatic LLM upload.
-- Web collection allows HTTP(S) only, verifies TLS using curl's normal trust
-  store, disables curl configuration/proxy inheritance and enforces origin and
-  directory checks before each request. It does not maintain a cookie session.
+- Web collection allows HTTP(S) only and keeps certificate/hostname verification
+  enabled. Default trust comes from curl; `--ca-bundle` explicitly supplies a
+  bounded certificate-only snapshot with an empty CA directory and native trust
+  disabled. Linux/OpenSSL is validated; other TLS backends are not. No insecure
+  fallback exists. Curl configuration/proxy inheritance is disabled, and origin/
+  directory checks precede every request. No cookie session is maintained.
+- Custom CA acquisition rejects final symlinks and nonregular files, private-key
+  markers and malformed certificates. It is a user-selected trust input, not
+  automatically trusted target evidence. Certificate parsing is in-process and
+  not sandboxed. See [HTTPS trust](docs/TLS.md) for limits and backend requirements.
 - Private network targets are allowed for local CTFs. DNS is not pinned between
   requests. Do not expose this CLI as an untrusted multi-user web service.
 - The Markdown export uses dynamic fences and visible control-character escapes.
@@ -38,7 +45,10 @@ PEM private-key markers suppress generic byte/string previews. OpenSSL exports
 only public components of unencrypted keys. Encrypted PEM containers are skipped.
 Embedded or encoded secrets can evade these markers. Common assignments, token
 forms, authorization values and private PEM blocks are masked best effort.
-Environment probe values are omitted wholesale. Source paths, binary strings,
+Environment probe values are omitted wholesale. Custom CA exports contain only
+configuration metadata and the complete bundle hash/size/block count, not the
+original path, certificate bodies or local snapshot path. Hashes can correlate
+runs; neither parsing a bundle nor recording its policy proves a verified peer. Source paths, binary strings,
 EXIF data and other metadata can still contain sensitive information.
 
 Recognized PCAP and PCAPNG inputs have a separate metadata-only export policy. Generic

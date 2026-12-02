@@ -1,0 +1,17 @@
+{
+  "id": "E001",
+  "kind": "tls_trust_configuration",
+  "mode": "custom_ca_bundle",
+  "certificate_verification_requested": true,
+  "hostname_verification_requested": true,
+  "scope": "every HTTPS request, including allowed redirects and probes",
+  "note": "Trust configuration only; loading certificates does not verify a peer. Consult each HTTP response result.",
+  "bundle": {
+    "sha256": "411584cb8d329216f78c0c346374fdfa0b45d3ff88fea9d8f169a13756819d62",
+    "size_bytes": 603,
+    "certificate_blocks": 1,
+    "hash_scope": "complete certificate-only PEM snapshot"
+  },
+  "ca_directory": "empty private directory",
+  "native_ca_store_requested": false
+}

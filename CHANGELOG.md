@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.0a1 — 2026-10-22
+
+First increment of the web/crypto milestone; release label `v0.3.0-alpha.1`.
+
+- Add HTTPS-only `--ca-bundle FILE`, with a 1 MiB/256-certificate admission limit, certificate-only PEM validation, final-symlink/nonregular-file rejection and private-key-marker rejection before requests.
+- Snapshot the selected bundle once, reuse it for all allowed redirects/probes, and record its complete SHA-256, byte size and block count. Original paths and certificate contents are omitted from reports.
+- Keep peer/hostname verification enabled. Custom mode explicitly replaces the CA file/directory and disables native trust; it requires curl 8.2+ option support. No weaker fallback is attempted.
+- Add run-local TLS trust-configuration evidence and response references. Distinguish requested policy from handshake results, preserve scope/budgets, and surface curl CA-loading/option failures without private work paths.
+- Add 22 tests for bundle admission and real loopback HTTPS, including signed success, wrong issuer, hostname mismatch, expiry, environment isolation, redirects, request budgets, source replacement and report omission.
+- Add a disposable HTTPS demonstration and actual report. Refresh all existing examples with the installed package; retain previous PCAPNG, PE, packet and reporting capabilities.
+
+Local package validation is separate from the deferred combined Kali session.
+Stronger soft-404 controls and richer crypto formats remain future increments.
+
 ## 0.2.0a3 — 2026-10-22
 
 - Add F004 packet-header summaries for classic PCAP and PCAPNG: bounded Ethernet/VLAN, Linux SLL/SLL2, raw IPv4/IPv6, TCP/UDP/ICMP and ARP observations.

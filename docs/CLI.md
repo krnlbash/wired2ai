@@ -7,7 +7,7 @@
 | `wired2ai --version` | Show the package version |
 | `wired2ai doctor [--json]` | Inspect Linux/Python and installed native tools |
 | `wired2ai triage FILE [--category auto\|pwn\|re\|crypto\|forensics]` | Snapshot a file and collect one category |
-| `wired2ai web URL [--probe-paths]` | Collect one explicitly supplied HTTP(S) endpoint |
+| `wired2ai web URL [--probe-paths] [--ca-bundle FILE]` | Collect one explicitly supplied HTTP(S) endpoint |
 
 No "deep" profile, plugin loader, daemon, remote model connection or automatic
 exploit mode exists in this alpha. Web is a separate command because it performs
@@ -24,6 +24,7 @@ network I/O; file triage does not intentionally request a network resource.
 | `--max-file-mib N` | 32 | 1–256; triage only; complete snapshot required |
 | `--max-requests N` | 10 | 1–20; web only; redirects count |
 | `--probe-paths` | Off | Up to four additional scoped GETs: robots, missing-path control, Git HEAD, environment |
+| `--ca-bundle FILE` | curl default trust | HTTPS only; certificate-only PEM, at most 1 MiB and 256 blocks; bounded private snapshot |
 | `--strict` | Off | Exit 1 for failed/timeout/unavailable checks |
 
 Tool-version probes have the same command guard but do not count as HTTP
@@ -36,6 +37,13 @@ returns 6 (DNS resolution) or 7 (connection failure). The skip notes reference
 the main request's evidence. HTTP 403/404 responses do not trigger this gate;
 paths other than the entry page can remain accessible. Other failure types keep
 the existing bounded probe behavior. No automatic retry is introduced.
+
+Custom CA mode keeps certificate and hostname verification enabled, requires
+curl 8.2+ with the CA options, and never falls back to insecure TLS. Invalid
+bundles or an HTTP target exit 2 before curl runs or a report is created. TLS
+verification failures write failed HTTP evidence; `--strict` then exits 1.
+Trust policy and bundle hash are recorded separately from handshake results.
+See [TLS scope, evidence fields and demo](TLS.md).
 
 ## Check statuses and exit codes
 

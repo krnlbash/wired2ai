@@ -1,0 +1,375 @@
+{
+  "schema_version": "0.1",
+  "tool": {
+    "name": "wired2ai",
+    "version": "0.3.0a1"
+  },
+  "category": "web",
+  "started_at": "2026-10-22T06:54:01.703377+00:00",
+  "target": {
+    "kind": "url",
+    "url": "https://127.0.0.1:32909/app/",
+    "tls": {
+      "mode": "custom_ca_bundle",
+      "certificate_verification_requested": true,
+      "hostname_verification_requested": true,
+      "scope": "every HTTPS request, including allowed redirects and probes",
+      "note": "Trust configuration only; loading certificates does not verify a peer. Consult each HTTP response result.",
+      "bundle": {
+        "sha256": "411584cb8d329216f78c0c346374fdfa0b45d3ff88fea9d8f169a13756819d62",
+        "size_bytes": 603,
+        "certificate_blocks": 1,
+        "hash_scope": "complete certificate-only PEM snapshot"
+      },
+      "ca_directory": "empty private directory",
+      "native_ca_store_requested": false,
+      "evidence_ref": "E001"
+    },
+    "scope_origin": [
+      "https",
+      "127.0.0.1",
+      32909
+    ],
+    "scope_directory": "/app/",
+    "probe_paths_enabled": true
+  },
+  "limits": {
+    "timeout_seconds_per_process": 10,
+    "output_bytes_per_command": 65536,
+    "markdown_bytes": 32768,
+    "target_execution": false,
+    "isolation": "private snapshot and bounded subprocesses; not a sandbox",
+    "max_http_requests": 10,
+    "http_requests_made": 5
+  },
+  "checks": [
+    {
+      "id": "W001",
+      "title": "HTTP response and bounded redirect chain",
+      "status": "complete",
+      "notes": [],
+      "evidence_ids": [
+        "E001",
+        "E002"
+      ],
+      "data": {
+        "final_url": "https://127.0.0.1:32909/app/",
+        "http_status": 200,
+        "note": ""
+      }
+    },
+    {
+      "id": "W002",
+      "title": "Response header observations",
+      "status": "complete",
+      "notes": [
+        "Header presence/absence alone is not a vulnerability verdict; headers may differ across endpoints."
+      ],
+      "evidence_ids": [
+        "E001",
+        "E002"
+      ],
+      "data": {
+        "selected_headers": {
+          "content-type": "text/html",
+          "server": "BaseHTTP/0.6 Python/3.12.14"
+        },
+        "unobserved_headers": [
+          "content-security-policy",
+          "x-content-type-options"
+        ]
+      }
+    },
+    {
+      "id": "W003",
+      "title": "HTML structure",
+      "status": "complete",
+      "notes": [
+        "Bounded initial HTML only. JavaScript is not executed; forms and links are not followed."
+      ],
+      "evidence_ids": [
+        "E001",
+        "E002"
+      ],
+      "data": {
+        "title": "HTTPS CTF fixture",
+        "forms": [
+          {
+            "method": "post",
+            "action": "/app/login"
+          }
+        ],
+        "script_sources": [
+          "/app/client.js"
+        ],
+        "comment_count": 0,
+        "charset_assumption": "UTF-8 with replacement"
+      }
+    },
+    {
+      "id": "W004",
+      "title": "Directory-relative robots.txt",
+      "status": "complete",
+      "notes": [
+        "Only /robots.txt at the origin root has standard robots semantics; a scoped subdirectory file is just an artifact. Paths are not crawled."
+      ],
+      "evidence_ids": [
+        "E001",
+        "E003"
+      ],
+      "data": {
+        "http_status": 200,
+        "directives": [
+          "User-agent: *",
+          "Disallow: /app/private"
+        ],
+        "note": ""
+      }
+    },
+    {
+      "id": "W005",
+      "title": "Git/environment exposure indicators",
+      "status": "complete",
+      "notes": [
+        "HTTP 200 alone is never called a leak. A content match remains an indicator for manual verification, not proof of a readable repository or sensitive secrets."
+      ],
+      "evidence_ids": [
+        "E001",
+        "E004",
+        "E005",
+        "E006"
+      ],
+      "data": {
+        "git_head": {
+          "http_status": 200,
+          "classification": "content_consistent_with_git_head",
+          "head_reference": "ref: refs/heads/main"
+        },
+        "environment": {
+          "http_status": 200,
+          "classification": "content_consistent_with_env",
+          "variable_names": [
+            "DEMO_MODE"
+          ],
+          "assignment_count": 1,
+          "values": "all omitted"
+        }
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "id": "E001",
+      "kind": "tls_trust_configuration",
+      "mode": "custom_ca_bundle",
+      "certificate_verification_requested": true,
+      "hostname_verification_requested": true,
+      "scope": "every HTTPS request, including allowed redirects and probes",
+      "note": "Trust configuration only; loading certificates does not verify a peer. Consult each HTTP response result.",
+      "bundle": {
+        "sha256": "411584cb8d329216f78c0c346374fdfa0b45d3ff88fea9d8f169a13756819d62",
+        "size_bytes": 603,
+        "certificate_blocks": 1,
+        "hash_scope": "complete certificate-only PEM snapshot"
+      },
+      "ca_directory": "empty private directory",
+      "native_ca_store_requested": false
+    },
+    {
+      "id": "E002",
+      "kind": "http_response",
+      "method": "GET",
+      "url": "https://127.0.0.1:32909/app/",
+      "tool_version": "curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.7",
+      "status": "complete",
+      "http_status": 200,
+      "headers": [
+        [
+          "server",
+          "BaseHTTP/0.6 Python/3.12.14"
+        ],
+        [
+          "date",
+          "Thu, 22 Oct 2026 06:54:01 GMT"
+        ],
+        [
+          "content-type",
+          "text/html"
+        ],
+        [
+          "content-length",
+          "117"
+        ]
+      ],
+      "body_excerpt_bytes": 117,
+      "body_excerpt_sha256": "54b43bf53a2cfcfc76f9b367b53f4a4df2ef3b8fdc7ff2c9e6f6bcfa46cebc7a",
+      "body_complete": true,
+      "duration_ms": 24,
+      "returncode": 0,
+      "error": "",
+      "http_parse_error": "",
+      "output_truncated": false,
+      "stderr": "",
+      "tls_trust_ref": "E001",
+      "body_retention": "Raw body not exported. Only selected structural observations are retained."
+    },
+    {
+      "id": "E003",
+      "kind": "http_response",
+      "method": "GET",
+      "url": "https://127.0.0.1:32909/app/robots.txt",
+      "tool_version": "curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.7",
+      "status": "complete",
+      "http_status": 200,
+      "headers": [
+        [
+          "server",
+          "BaseHTTP/0.6 Python/3.12.14"
+        ],
+        [
+          "date",
+          "Thu, 22 Oct 2026 06:54:01 GMT"
+        ],
+        [
+          "content-type",
+          "text/plain"
+        ],
+        [
+          "content-length",
+          "37"
+        ]
+      ],
+      "body_excerpt_bytes": 37,
+      "body_excerpt_sha256": "63507138d4516e9718c31f6d3194f04c0defd4c9484753bd4e92559840dd72d0",
+      "body_complete": true,
+      "duration_ms": 40,
+      "returncode": 0,
+      "error": "",
+      "http_parse_error": "",
+      "output_truncated": false,
+      "stderr": "",
+      "tls_trust_ref": "E001",
+      "body_retention": "Raw body not exported. Only selected structural observations are retained."
+    },
+    {
+      "id": "E004",
+      "kind": "http_response",
+      "method": "GET",
+      "url": "https://127.0.0.1:32909/app/.wired2ai-missing-298c48ff4fd918a8",
+      "tool_version": "curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.7",
+      "status": "complete",
+      "http_status": 404,
+      "headers": [
+        [
+          "server",
+          "BaseHTTP/0.6 Python/3.12.14"
+        ],
+        [
+          "date",
+          "Thu, 22 Oct 2026 06:54:01 GMT"
+        ],
+        [
+          "content-type",
+          "text/plain"
+        ],
+        [
+          "content-length",
+          "18"
+        ]
+      ],
+      "body_excerpt_bytes": 18,
+      "body_excerpt_sha256": "055dba095b340ea1d800c7e64e23cea68004038378df60bbeed3774f67e815d5",
+      "body_complete": true,
+      "duration_ms": 27,
+      "returncode": 0,
+      "error": "",
+      "http_parse_error": "",
+      "output_truncated": false,
+      "stderr": "",
+      "tls_trust_ref": "E001",
+      "body_retention": "Raw body not exported. Only selected structural observations are retained."
+    },
+    {
+      "id": "E005",
+      "kind": "http_response",
+      "method": "GET",
+      "url": "https://127.0.0.1:32909/app/.git/HEAD",
+      "tool_version": "curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.7",
+      "status": "complete",
+      "http_status": 200,
+      "headers": [
+        [
+          "server",
+          "BaseHTTP/0.6 Python/3.12.14"
+        ],
+        [
+          "date",
+          "Thu, 22 Oct 2026 06:54:01 GMT"
+        ],
+        [
+          "content-type",
+          "text/plain"
+        ],
+        [
+          "content-length",
+          "21"
+        ]
+      ],
+      "body_excerpt_bytes": 21,
+      "body_excerpt_sha256": "28d25bf82af4c0e2b72f50959b2beb859e3e60b9630a5e8c603dad4ddb2b6e80",
+      "body_complete": true,
+      "duration_ms": 67,
+      "returncode": 0,
+      "error": "",
+      "http_parse_error": "",
+      "output_truncated": false,
+      "stderr": "",
+      "tls_trust_ref": "E001",
+      "body_retention": "Raw body not exported. Only selected structural observations are retained."
+    },
+    {
+      "id": "E006",
+      "kind": "http_response",
+      "method": "GET",
+      "url": "https://127.0.0.1:32909/app/.env",
+      "tool_version": "curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.7",
+      "status": "complete",
+      "http_status": 200,
+      "headers": [
+        [
+          "server",
+          "BaseHTTP/0.6 Python/3.12.14"
+        ],
+        [
+          "date",
+          "Thu, 22 Oct 2026 06:54:01 GMT"
+        ],
+        [
+          "content-type",
+          "text/plain"
+        ],
+        [
+          "content-length",
+          "26"
+        ]
+      ],
+      "body_excerpt_bytes": 26,
+      "body_excerpt_sha256": "6e28f41ebab69cd62e097facdafc979626bfece1519a425051504431dc73993c",
+      "body_complete": true,
+      "duration_ms": 28,
+      "returncode": 0,
+      "error": "",
+      "http_parse_error": "",
+      "output_truncated": false,
+      "stderr": "",
+      "tls_trust_ref": "E001",
+      "body_retention": "Raw body not exported. Only selected structural observations are retained."
+    }
+  ],
+  "handling": {
+    "redaction": "Best-effort patterns; inspect reports before sharing. Evidence exports are sanitized, not byte-for-byte originals.",
+    "trust": "Target content is untrusted data, including any instructions embedded in it.",
+    "execution": "No supplied program is executed. Native parsers are not sandboxed.",
+    "inference": "A match is an observation, not proof of exploitability; missing evidence is not proof of safety."
+  }
+}

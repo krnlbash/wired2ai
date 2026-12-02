@@ -14,6 +14,7 @@ with that report for independent replay.
 | 0.2.0a1 | Ubuntu 24.04.3, Python 3.12.14; 2026-10-20 UTC | Fresh installed package: 94 tests passed, no skips; Kali and independent PCAPNG-reader comparison pending |
 | 0.2.0a2 | Ubuntu 24.04.3, Python 3.12.14; 2026-10-21 UTC | Fresh installed package: 126 tests passed, no skips; combined Kali acceptance deferred |
 | 0.2.0a3 | Ubuntu 24.04.3, Python 3.12.14; 2026-10-22 UTC | Fresh installed package: 158 tests passed, no skips; manual Kali and independent packet-reader comparison deferred |
+| 0.3.0a1 | Ubuntu 24.04.3, Python 3.12.14; 2026-10-22 UTC | Installed final wheel: 180 tests passed, no skips; custom-CA HTTPS fixtures verified; combined Kali acceptance deferred |
 
 ## Environment details
 
@@ -23,13 +24,75 @@ with that report for independent replay.
 | Python | 3.12.14 | 3.14.7 |
 | file | 5.45 | 5.47 |
 | GNU readelf | Binutils 2.42 | Binutils 2.47 |
-| OpenSSL | 3.0.13 | 3.6.4 |
+| OpenSSL CLI / curl TLS backend | 3.0.13 / OpenSSL 3.0.13 | CLI 3.6.4; curl backend not supplied |
+| Python ssl library (0.3.0a1 run) | OpenSSL 3.5.8 | Not supplied |
 | curl | 8.5.0 | 8.22.0 |
 | ExifTool | Not installed; unavailable handling exercised | 13.55, found by doctor; forensic category runs reported successful |
 | Installation | Offline wheel build, fresh venv, installed wheel | git clone, venv, pip install .; later editable installation |
 
 The Kali installation method does not change the maintainer's publishing
 preference: all GitHub updates and releases use the browser.
+
+## 0.3.0a1 development verification
+
+Verified on 2026-10-22 UTC; final suite finished at 06:52:34 UTC. Built the wheel
+without a package-index connection and installed it in a new virtual environment.
+After the final PEM-framing fix, rebuilt/reinstalled the wheel and reran the
+suite outside the source repository with `PYTHONPATH` unset. The imported package
+was the environment's `site-packages`, and packaged runtime bytes were checked
+against the final source before release packaging.
+
+```text
+wired2ai 0.3.0a1
+Ran 180 tests in 6.903s
+OK
+```
+
+All 180 tests passed with no skips, including 22 added TLS test methods. The
+6.903-second duration describes one regression run, not a performance benchmark.
+The new tests generate disposable local CA/server certificates with OpenSSL and
+use only loopback HTTPS. They cover:
+
+- Correct-CA success and default/unrelated-CA rejection, with no HTTP GET received
+  by the fixture on failed verification; wrong-host and expired leaf rejection.
+- Successful scoped redirects, refusal of directory escape/origin changes/HTTP
+  downgrade, request-budget enforcement and the same snapshot on all five probes.
+- Replacement of the original bundle after acquisition, controlled CA environment,
+  private file/directory permissions, exact bytes/hash/size and certificate counts.
+- Multiple certificate blocks, comments, CRLF, malformed/truncated/foreign content,
+  private-key material, symlink/FIFO/directory/size rejection, and 256 versus 257
+  certificate blocks. Repeated unmatched BEGIN markers are rejected by a linear
+  line-framing pass instead of repeatedly searching for a missing END marker.
+- Input failure before any curl call/report creation; HTTPS-only CLI admission;
+  curl option/CA-load failure reporting without a weaker retry; strict exit codes.
+- Trust-to-response/check references, unique reference lists and omission of CA
+  contents, original/private paths and synthetic secret values across every
+  exported file. An 8 KiB Markdown budget remains enforced.
+
+Python's SSL parser uses OpenSSL 3.5.8 on this host; curl 8.5.0 performs requests
+with OpenSSL 3.0.13. These are distinct libraries, recorded separately above.
+No Windows/macOS TLS backend, live public endpoint or custom revocation behavior
+was validated. This does not close the manual Kali gate or establish broad
+certificate/backend compatibility.
+
+The installed CLI regenerated the existing crypto, PCAPNG, PE and packet reports
+and added a report from `examples/make_https_demo.py`:
+
+| Example | Actual check results |
+| --- | --- |
+| Crypto | 7 complete, 1 not applicable |
+| PCAPNG | 5 complete, 3 skipped |
+| PE RE | 9 complete |
+| Packet PCAP | 4 complete, 3 skipped, 1 partial |
+| Local HTTPS with explicit CA | 5 complete; six evidence records, including the trust configuration |
+
+The HTTPS report retains a hash of its disposable CA and five verified curl
+responses. The demo's keys/certificates are temporary and not included in the
+repository. Ports, CA hashes and timings change between runs. Earlier fixture
+bytes and their coverage limits are retained. Structural report/reference checks
+were performed; no external JSON Schema validator is installed on this host.
+Hosted GitHub Actions, ExifTool on this host, and combined manual Kali acceptance
+remain unverified. See [TLS scope and reproduction](TLS.md).
 
 ## 0.2.0a3 development verification
 
@@ -320,14 +383,15 @@ These checks do not replace a corpus of independently reviewed real challenges.
 
 ## Remaining coverage and release gates
 
-- Run the complete 0.2.0a3 package on Kali, including ExifTool, the inherited
+- Run the complete 0.3.0a1 package on Kali, including ExifTool, the inherited
   a2 reporting fixes, probe skipping and the TLS test log. Record the installed
   OS/Python/tool versions; the new work does not close the earlier Kali gate.
 - Inspect real dumpcap PCAPNG files, multiple interfaces/sections, snaplen
   truncation and decryption-secrets block omission. Compare supported counts
   and exact timestamps against an independent reader; retain harmless fixtures.
-- Inspect successful trusted HTTPS behavior and repeat redirect, header,
-  form/script and Git HEAD content checks manually on Kali.
+- Inspect custom-CA HTTPS behavior using the disposable demo, then a permitted
+  lab CA. Repeat wrong-CA/wrong-host/expired-certificate and redirect checks, and
+  inspect `target.tls`, W001–W005 and trust references manually on Kali.
 - Broaden forensic fixtures: unsafe/absolute ZIP paths, encrypted and ZIP64
   containers, truncated PCAP, files near the 32 MiB limit and EXIF-rich images.
   ZIP64 is outside the current bounded parser's support; validate its rejection.
@@ -362,9 +426,10 @@ README. From the folder containing `pyproject.toml`, install from source and run
 .venv/bin/wired2ai triage examples/crypto-demo.txt --category crypto
 .venv/bin/wired2ai triage examples/pcapng-demo.pcapng --category forensics
 .venv/bin/wired2ai triage examples/packet-demo.pcap --category forensics
+.venv/bin/python examples/make_https_demo.py --out ./runs/https-acceptance
 ```
 
-The version should be `0.2.0a3`; the suite currently contains 158 tests. Record any
+The version should be `0.3.0a1`; the suite currently contains 180 tests. Record any
 skips as reduced coverage. Repeat the PNG trailer/invalid-byte and capped-result
 cases and inspect both JSON and Markdown. Save the actual environment and test
 results before claiming that this release has been validated on Kali. These
@@ -381,4 +446,4 @@ with an independent reader. For PE, compare P/R001–004 to the expectations in
 verdict. For packet headers, compare F004 against `docs/PACKETS.md`, then compare
 permitted real captures with a current independent reader. Include Linux SLL2,
 fragments, snaplen truncation and unsupported link types. This one session can
-cover the accumulated reporting, PCAPNG, PE and packet-summary work.
+cover the accumulated reporting, PCAPNG, PE, packet-summary and custom-CA work.

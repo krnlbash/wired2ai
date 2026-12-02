@@ -13,9 +13,11 @@ from urllib.parse import quote, unquote, urljoin, urlsplit, urlunsplit
 from . import __version__
 from .report import Report
 from .runner import Runner
+from .tls import prepare_ca_bundle
 
 SECRET_HEADERS = {"set-cookie", "cookie", "authorization", "proxy-authorization", "www-authenticate"}
 CURL_ERRORS = {
+    2: "curl initialization or option error",
     6: "could not resolve host",
     7: "connection refused or host unreachable",
     28: "operation timed out",
@@ -24,6 +26,7 @@ CURL_ERRORS = {
     56: "failure receiving network data",
     60: "TLS certificate verification failed",
     63: "response body exceeded the size limit",
+    77: "could not load CA trust material",
 }
 
 
@@ -111,7 +114,8 @@ class Response:
 
 
 class WebClient:
-    def __init__(self, target: str, report: Report, runner: Runner, workdir: Path, max_requests=10):
+    def __init__(self, target: str, report: Report, runner: Runner, workdir: Path, max_requests=10,
+                 *, ca_bundle: Path | None = None):
         self.target = validate_url(target)
         self.origin = origin(self.target)
         parsed = urlsplit(self.target)
@@ -120,12 +124,31 @@ class WebClient:
         self.report, self.runner, self.workdir = report, runner, workdir
         self.max_requests = max_requests
         self.requests = 0
+        self.ca_bundle = None
+        self.trust_ref = None
+        if ca_bundle is not None:
+            if parsed.scheme != "https":
+                raise ValueError("--ca-bundle requires an HTTPS target")
+            self.ca_bundle = prepare_ca_bundle(ca_bundle, workdir)
+        if parsed.scheme == "https":
+            policy = {"mode": "custom_ca_bundle" if self.ca_bundle else "curl_default",
+                      "certificate_verification_requested": True,
+                      "hostname_verification_requested": True,
+                      "scope": "every HTTPS request, including allowed redirects and probes",
+                      "note": "Trust configuration only; loading certificates does not verify a peer. Consult each HTTP response result."}
+            if self.ca_bundle:
+                policy.update(bundle=self.ca_bundle.metadata(), ca_directory="empty private directory",
+                              native_ca_store_requested=False)
+            self.trust_ref = report.observation("tls_trust_configuration", policy)
+            report.target["tls"] = {**policy, "evidence_ref": self.trust_ref}
+        else:
+            report.target["tls"] = {"mode": "not_applicable", "reason": "HTTP target; no TLS handshake"}
 
     def allowed(self, url: str) -> bool:
         return origin(url) == self.origin and unquote(urlsplit(url).path).startswith(unquote(self.base_path))
 
     def get(self, url: str, follow=True) -> Response:
-        refs = []
+        refs = [self.trust_ref] if self.trust_ref else []
         for hop in range(4):
             try:
                 url = validate_url(url)
@@ -140,7 +163,11 @@ class WebClient:
             args = ["curl", "--disable", "--silent", "--show-error", "--include", "--globoff",
                     "--proto", "=http,https", "--noproxy", "*", "--max-time", str(self.runner.timeout),
                     "--connect-timeout", str(min(5, self.runner.timeout)), "--max-filesize", str(self.runner.max_output),
-                    "--header", "Accept-Encoding: identity", "--user-agent", f"wired2ai/{__version__}", "--", url]
+                    "--header", "Accept-Encoding: identity", "--user-agent", f"wired2ai/{__version__}"]
+            if self.ca_bundle:
+                args.extend(["--cacert", str(self.ca_bundle.path), "--capath", str(self.ca_bundle.empty_directory),
+                             "--no-ca-native"])
+            args.extend(["--", url])
             result = self.runner.run(args, self.workdir)
             try:
                 code, headers, body = parse_http(result.stdout_bytes)
@@ -152,6 +179,8 @@ class WebClient:
             parse_error = error
             if result.returncode in CURL_ERRORS:
                 error = f"curl exit {result.returncode}: {CURL_ERRORS[result.returncode]}"
+                if result.returncode == 2 and self.ca_bundle:
+                    error += "; custom CA mode requires --no-ca-native support"
             elif result.output_truncated:
                 error = "Combined curl output limit reached; response is incomplete"
             elif result.status == "timeout":
@@ -179,7 +208,8 @@ class WebClient:
                 "body_complete": status == "complete", "duration_ms": result.duration_ms,
                 "returncode": result.returncode, "error": error,
                 "http_parse_error": parse_error, "output_truncated": result.output_truncated,
-                "stderr": result.stderr.replace(url, display_url(url)),
+                "stderr": result.stderr.replace(url, display_url(url)).replace(str(self.workdir), "<private-workdir>"),
+                "tls_trust_ref": self.trust_ref,
                 "body_retention": "Raw body not exported. Only selected structural observations are retained.",
             })
             refs.append(ref)
@@ -263,8 +293,9 @@ def exposure_assessment(response: Response, baseline: Response, kind: str) -> di
     return data
 
 
-def collect_web(report: Report, target: str, runner: Runner, workdir: Path, probe_paths: bool, max_requests: int) -> None:
-    client = WebClient(target, report, runner, workdir, max_requests)
+def collect_web(report: Report, target: str, runner: Runner, workdir: Path, probe_paths: bool, max_requests: int,
+                *, ca_bundle: Path | None = None) -> None:
+    client = WebClient(target, report, runner, workdir, max_requests, ca_bundle=ca_bundle)
     report.target.update(url=display_url(client.target), scope_origin=list(client.origin),
                          scope_directory=client.base_path, probe_paths_enabled=probe_paths)
     entry = client.get(client.target)
@@ -325,6 +356,6 @@ def collect_web(report: Report, target: str, runner: Runner, workdir: Path, prob
                          if item.status != "complete")
         report.add("W005", "Git/environment exposure indicators", status,
                    {"git_head": exposure_assessment(git, baseline, "git"), "environment": exposure_assessment(env, baseline, "env")},
-                   refs=baseline.refs + git.refs + env.refs,
+                   refs=list(dict.fromkeys(baseline.refs + git.refs + env.refs)),
                    notes=notes)
     report.limits["http_requests_made"] = client.requests
