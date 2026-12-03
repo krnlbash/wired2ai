@@ -281,10 +281,10 @@ class CustomCAIntegrationTests(unittest.TestCase):
             work, report, runner = Path(directory), Report("web", {}, {}), Runner()
             with patch.object(runner, "run", wraps=runner.run) as run:
                 collect_web(report, url, runner, work, True, 10, ca_bundle=root / "root.pem")
-            self.assertEqual(len(server.seen), 5)
+            self.assertEqual(len(server.seen), 8)
             self.assertTrue(all(check["status"] == "complete" for check in report.checks))
             commands = [call.args[0] for call in run.call_args_list if "--cacert" in call.args[0]]
-            self.assertEqual(len(commands), 5)
+            self.assertEqual(len(commands), 8)
             paths = {args[args.index("--cacert") + 1] for args in commands}
             self.assertEqual(len(paths), 1)
             for args in commands:

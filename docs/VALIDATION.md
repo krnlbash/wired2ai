@@ -15,6 +15,7 @@ with that report for independent replay.
 | 0.2.0a2 | Ubuntu 24.04.3, Python 3.12.14; 2026-10-21 UTC | Fresh installed package: 126 tests passed, no skips; combined Kali acceptance deferred |
 | 0.2.0a3 | Ubuntu 24.04.3, Python 3.12.14; 2026-10-22 UTC | Fresh installed package: 158 tests passed, no skips; manual Kali and independent packet-reader comparison deferred |
 | 0.3.0a1 | Ubuntu 24.04.3, Python 3.12.14; 2026-10-22 UTC | Installed final wheel: 180 tests passed, no skips; custom-CA HTTPS fixtures verified; combined Kali acceptance deferred |
+| 0.3.0a2 | Ubuntu 24.04.3, Python 3.12.14; 2026-10-23 UTC | Fresh installed wheel: 211 tests passed, no skips; dynamic-fallback regressions and demo verified; manual Kali testing pending |
 
 ## Environment details
 
@@ -25,13 +26,82 @@ with that report for independent replay.
 | file | 5.45 | 5.47 |
 | GNU readelf | Binutils 2.42 | Binutils 2.47 |
 | OpenSSL CLI / curl TLS backend | 3.0.13 / OpenSSL 3.0.13 | CLI 3.6.4; curl backend not supplied |
-| Python ssl library (0.3.0a1 run) | OpenSSL 3.5.8 | Not supplied |
+| Python ssl library (0.3.0a1/a2 runs) | OpenSSL 3.5.8 | Not supplied |
 | curl | 8.5.0 | 8.22.0 |
 | ExifTool | Not installed; unavailable handling exercised | 13.55, found by doctor; forensic category runs reported successful |
 | Installation | Offline wheel build, fresh venv, installed wheel | git clone, venv, pip install .; later editable installation |
 
 The Kali installation method does not change the maintainer's publishing
 preference: all GitHub updates and releases use the browser.
+
+## 0.3.0a2 development verification
+
+Verified on 2026-10-23 UTC; the installed suite finished at 05:40:36 UTC.
+Built a wheel offline, installed it in a new virtual environment, and ran the
+suite outside the source repository with `PYTHONPATH` unset. The imported
+package was the new environment's `site-packages`. Runtime source bytes were
+compared with the tested wheel during packaging.
+
+```text
+wired2ai 0.3.0a2
+Ran 211 tests in 3.636s
+OK
+```
+
+All 211 tests passed with no skips, including 31 new soft-404 test methods.
+This duration is one regression result, not a throughput benchmark. Tests cover:
+
+- Exact and normalized fallback matches, reflected paths/URLs/basenames and
+  percent/JSON-slash forms, selected timestamps/UUIDs/hex/decimal identifiers.
+- Long-body three-token-group similarity and exclusion of short/repetitive
+  bodies from fuzzy scoring. A short path basename cannot rewrite unrelated words.
+- Rotating Git-HEAD-shaped hex and environment-shaped error responses; distinct
+  artifacts against stable 404/410 controls still retain content indicators.
+- Inconsistent control bodies/status/media types, controls that themselves
+  match artifact formats, duplicate/insufficient controls and non-200 probes.
+- Authentication/redirect/rate-limit/server-error controls, failed/partial
+  requests, strict UTF-8 admission and actual 65,536/65,537-byte and
+  8,192/8,193-token boundaries. No prefix-only exposure verdict is produced.
+- Real loopback runs with four distinct controls, correct directory/suffix
+  placement, no control redirects followed, request-budget omissions and
+  completed network responses with limited comparisons.
+- Assignment-name selection at 51 names retaining 50, explicit partial notes,
+  per-request evidence references, no body/value/feature export and W005
+  classifications retained in an 8 KiB brief. Strict mode does not mistake
+  a completed inconclusive result for a process failure.
+
+The committed 0.3.0a1 web classifier was also loaded separately and applied to
+fixed synthetic response objects using its original single-control interface.
+The same probe/control bytes produced these before/after results:
+
+| Fixture | 0.3.0a1 classifier | 0.3.0a2 classifier |
+| --- | --- | --- |
+| Different rotating 40-hex responses | Git HEAD content indicator | Inconclusive |
+| Reflected-path assignments with changing request identifiers | Environment content indicator | Inconclusive |
+
+This comparison exercises the old/new classification logic; it is not a replay
+of an entire old-package HTTP run or a measured real-world detection rate.
+All integration servers were disposable loopback fixtures. The new installed
+CLI regenerated the six documentation examples:
+
+| Example | Actual results |
+| --- | --- |
+| Crypto | 7 complete, 1 not applicable |
+| PCAPNG | 5 complete, 3 skipped |
+| PE RE | 9 complete |
+| Packet PCAP | 4 complete, 3 skipped, 1 partial |
+| Custom-CA HTTPS | 5 complete; 8 requests, 9 evidence records; distinct Git/environment indicators |
+| Dynamic soft-404 | 5 complete; 8 requests, 8 evidence records; both W005 classifications inconclusive |
+
+The inherited TLS tests were updated for the eight-request probe plan and still
+verify snapshot reuse, hostname/expiry/issuer rejection, environment isolation
+and redirect scope. No TLS trust bypass or new runtime dependency was added.
+Report/reference/hash and package-integrity checks were performed; no external
+JSON Schema validator is installed. Hosted GitHub Actions and ExifTool on this
+host remain unverified. Manual Kali testing is explicitly **pending** at the
+maintainer's request, including all accumulated changes. See
+[web-control limits](WEB-CONTROLS.md); this heuristic still permits false positives
+and false negatives and requires manual interpretation.
 
 ## 0.3.0a1 development verification
 
@@ -383,7 +453,7 @@ These checks do not replace a corpus of independently reviewed real challenges.
 
 ## Remaining coverage and release gates
 
-- Run the complete 0.3.0a1 package on Kali, including ExifTool, the inherited
+- Run the complete 0.3.0a2 package on Kali, including ExifTool, the inherited
   a2 reporting fixes, probe skipping and the TLS test log. Record the installed
   OS/Python/tool versions; the new work does not close the earlier Kali gate.
 - Inspect real dumpcap PCAPNG files, multiple interfaces/sections, snaplen
@@ -392,6 +462,9 @@ These checks do not replace a corpus of independently reviewed real challenges.
 - Inspect custom-CA HTTPS behavior using the disposable demo, then a permitted
   lab CA. Repeat wrong-CA/wrong-host/expired-certificate and redirect checks, and
   inspect `target.tls`, W001–W005 and trust references manually on Kali.
+- Run the soft-404 demo and inspect both W005 classifications, control request
+  URLs and comparison metadata. Confirm eight requests without redirects,
+  explicit partial results with a smaller budget, and the 50-name selection note.
 - Broaden forensic fixtures: unsafe/absolute ZIP paths, encrypted and ZIP64
   containers, truncated PCAP, files near the 32 MiB limit and EXIF-rich images.
   ZIP64 is outside the current bounded parser's support; validate its rejection.
@@ -409,7 +482,7 @@ These checks do not replace a corpus of independently reviewed real challenges.
 - Time savings, model accuracy, hallucination reduction and prompt-injection
   resistance remain unmeasured. No result here supports claims about them.
 
-## Combined Kali acceptance session — deferred
+## Combined Kali acceptance session — pending
 
 When ready, download/extract the updated source and create a virtual environment using the
 README. From the folder containing `pyproject.toml`, install from source and run:
@@ -427,9 +500,10 @@ README. From the folder containing `pyproject.toml`, install from source and run
 .venv/bin/wired2ai triage examples/pcapng-demo.pcapng --category forensics
 .venv/bin/wired2ai triage examples/packet-demo.pcap --category forensics
 .venv/bin/python examples/make_https_demo.py --out ./runs/https-acceptance
+.venv/bin/python examples/make_soft404_demo.py --out ./runs/soft404-acceptance
 ```
 
-The version should be `0.3.0a1`; the suite currently contains 180 tests. Record any
+The version should be `0.3.0a2`; the suite currently contains 211 tests. Record any
 skips as reduced coverage. Repeat the PNG trailer/invalid-byte and capped-result
 cases and inspect both JSON and Markdown. Save the actual environment and test
 results before claiming that this release has been validated on Kali. These
@@ -446,4 +520,6 @@ with an independent reader. For PE, compare P/R001–004 to the expectations in
 verdict. For packet headers, compare F004 against `docs/PACKETS.md`, then compare
 permitted real captures with a current independent reader. Include Linux SLL2,
 fragments, snaplen truncation and unsupported link types. This one session can
-cover the accumulated reporting, PCAPNG, PE, packet-summary and custom-CA work.
+cover the accumulated reporting, PCAPNG, PE, packet-summary, custom-CA and
+soft-404 work. For the dynamic-fallback demo, expect a completed W005 with both
+classifications inconclusive; a successful process exit does not mean exposure.

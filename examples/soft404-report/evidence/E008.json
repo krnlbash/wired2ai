@@ -1,0 +1,38 @@
+{
+  "id": "E008",
+  "kind": "http_response",
+  "method": "GET",
+  "url": "http://127.0.0.1:43009/app/.env",
+  "tool_version": "curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.7",
+  "status": "complete",
+  "http_status": 200,
+  "headers": [
+    [
+      "server",
+      "BaseHTTP/0.6 Python/3.12.14"
+    ],
+    [
+      "date",
+      "Fri, 23 Oct 2026 05:41:49 GMT"
+    ],
+    [
+      "content-type",
+      "text/plain"
+    ],
+    [
+      "content-length",
+      "65"
+    ]
+  ],
+  "body_excerpt_bytes": 65,
+  "body_excerpt_sha256": "5171b5cbff9d4a9e0ac996debe37d305426db5c647fef58f88acf471aa06e8e1",
+  "body_complete": true,
+  "duration_ms": 4,
+  "returncode": 0,
+  "error": "",
+  "http_parse_error": "",
+  "output_truncated": false,
+  "stderr": "",
+  "tls_trust_ref": null,
+  "body_retention": "Raw body not exported. Only selected structural observations are retained."
+}

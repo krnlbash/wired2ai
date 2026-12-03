@@ -29,6 +29,11 @@ still exploit bugs in those tools. The same applies to Python and its parsers.
   markers and malformed certificates. It is a user-selected trust input, not
   automatically trusted target evidence. Certificate parsing is in-process and
   not sandboxed. See [HTTPS trust](docs/TLS.md) for limits and backend requirements.
+- Optional exposure probes have two scoped controls per artifact and bounded
+  whole-body comparisons. Dynamic or inconsistent responses are inconclusive;
+  similarity is a heuristic, not proof of either exposure or absence. Token
+  groups and normalized bodies are not exported. A full probe run uses eight
+  requests before redirects, still subject to the configured cap.
 - Private network targets are allowed for local CTFs. DNS is not pinned between
   requests. Do not expose this CLI as an untrusted multi-user web service.
 - The Markdown export uses dynamic fences and visible control-character escapes.

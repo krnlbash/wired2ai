@@ -53,7 +53,7 @@ def parser() -> argparse.ArgumentParser:
     web.add_argument("target")
     web.add_argument("--ca-bundle", type=Path, metavar="FILE",
                      help="Certificate-only PEM trust bundle for HTTPS; verification stays enabled (maximum 1 MiB, 256 certificates)")
-    web.add_argument("--probe-paths", action="store_true", help="Also check robots.txt, .git/HEAD, .env and a missing-path control relative to the URL's directory")
+    web.add_argument("--probe-paths", action="store_true", help="Add robots.txt, .git/HEAD and .env with two controls per artifact (up to seven extra scoped GETs)")
     web.add_argument("--max-requests", type=bounded_int(1, 20), default=10, help="Total GET budget, including redirects (default: 10)")
     for command in (triage, web):
         command.add_argument("--out", type=Path, help="New output directory; an existing path is never overwritten")

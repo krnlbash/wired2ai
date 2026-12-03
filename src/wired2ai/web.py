@@ -13,6 +13,7 @@ from urllib.parse import quote, unquote, urljoin, urlsplit, urlunsplit
 from . import __version__
 from .report import Report
 from .runner import Runner
+from .soft404 import MAX_BODY_BYTES, compare_missing_responses
 from .tls import prepare_ca_bundle
 
 SECRET_HEADERS = {"set-cookie", "cookie", "authorization", "proxy-authorization", "www-authenticate"}
@@ -257,39 +258,62 @@ class HTMLSignals(HTMLParser):
         # Comments can contain secrets; count them without copying their contents.
 
 
-def exposure_assessment(response: Response, baseline: Response, kind: str) -> dict:
-    data = {"http_status": response.http_status, "classification": "not_confirmed"}
+def artifact_content(response: Response, kind: str) -> dict:
+    """Recognize a small text subset, without exporting environment values."""
+    if len(response.body) > MAX_BODY_BYTES:
+        return {"reason": "Body exceeds the bounded artifact text limit"}
+    try:
+        text = response.body.decode("utf-8-sig", "strict")
+    except UnicodeDecodeError:
+        return {"reason": "Expected artifact is not valid UTF-8 text"}
+    if "html" in response.header("content-type").lower() or re.search(r"<\s*(?:html|!doctype)", text, re.I):
+        return {"reason": "HTML response is not the expected artifact"}
+    if kind == "git":
+        if re.fullmatch(r"(?:ref: refs/[A-Za-z0-9._/-]+|[0-9a-fA-F]{40}|[0-9a-fA-F]{64})\s*", text):
+            return {"classification": "content_consistent_with_git_head", "head_reference": text.strip()}
+        return {"reason": "Body does not match a Git HEAD representation"}
+    names = []
+    for line in text.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        match = re.fullmatch(r"\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=([^\r\n]*)", line)
+        if not match:
+            return {"reason": "Body is outside the supported single-line environment assignment format"}
+        names.append(match[1])
+    if names:
+        return {"classification": "content_consistent_with_env", "variable_names": names[:50],
+                "assignment_count": len(names), "variable_names_retained": min(len(names), 50),
+                "variable_names_limit": 50, "variable_names_truncated": len(names) > 50, "values": "all omitted"}
+    return {"reason": "No conventional environment assignments found"}
+
+
+def exposure_assessment(response: Response, controls: list[Response], kind: str) -> dict:
+    comparison = compare_missing_responses(response, controls)
+    data = {"http_status": response.http_status, "classification": "not_confirmed", "comparison": comparison}
     if response.status != "complete":
         data["reason"] = "Incomplete or failed response cannot validate exposure"
         return data
     if response.http_status != 200:
         data["reason"] = "Expected content was not returned with HTTP 200; this does not prove absence"
         return data
-    if baseline.status != "complete" or baseline.http_status is None:
+    if comparison["status"] != "complete":
         data["classification"] = "inconclusive"
-        data["reason"] = "Negative-control request did not complete"
+        data["reason"] = comparison["reason"]
         return data
-    if response.body == baseline.body:
+    if comparison["matching_controls"]:
         data["classification"] = "inconclusive"
-        data["reason"] = "Body matches the random missing-path response (possible soft 404)"
+        data["reason"] = comparison["reason"]
         return data
-    text = response.body.decode("utf-8", "replace")
-    if "html" in response.header("content-type").lower() or re.search(r"<\s*(?:html|!doctype)", text, re.I):
-        data["reason"] = "HTML response is not the expected artifact"
+    content = artifact_content(response, kind)
+    if "classification" not in content:
+        data.update(content)
         return data
-    if kind == "git":
-        if re.fullmatch(r"(?:ref: refs/[A-Za-z0-9._/-]+|[0-9a-fA-F]{40}|[0-9a-fA-F]{64})\s*", text):
-            data.update(classification="content_consistent_with_git_head", head_reference=text.strip())
-        else:
-            data["reason"] = "Body does not match a Git HEAD representation"
+    if any("classification" in artifact_content(item, kind) for item in controls):
+        data.update(classification="inconclusive", reason="A missing-path control also matches the expected artifact format; cannot attribute exposure")
+    elif comparison["control_consistency"] in {"different", "metadata_mismatch"}:
+        data.update(classification="inconclusive", reason=comparison["reason"])
     else:
-        entries = re.findall(r"(?m)^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=([^\r\n]*)$", text)
-        # Never include any environment values, even if their names look harmless.
-        if entries:
-            data.update(classification="content_consistent_with_env", variable_names=[key for key, _ in entries][:50],
-                        assignment_count=len(entries), values="all omitted")
-        else:
-            data["reason"] = "No conventional environment assignments found"
+        data.update(content)
     return data
 
 
@@ -343,19 +367,36 @@ def collect_web(report: Report, target: str, runner: Runner, workdir: Path, prob
                    {"http_status": robots.http_status, "directives": directives, "note": robots.note}, refs=robots.refs,
                    notes=["Only /robots.txt at the origin root has standard robots semantics; a scoped subdirectory file is just an artifact. Paths are not crawled.",
                           *([robots.note] if robots.note else [])])
-        baseline = client.get(urljoin(client.base, ".wired2ai-missing-" + secrets.token_hex(8)), follow=False)
-        git = client.get(urljoin(client.base, ".git/HEAD"), follow=False)
-        env = client.get(urljoin(client.base, ".env"), follow=False)
-        status = "complete" if all(item.status == "complete" for item in (baseline, git, env)) else "partial"
-        notes = ["HTTP 200 alone is never called a leak. A content match remains an indicator for manual verification, not proof of a readable repository or sensitive secrets."]
-        if status == "partial":
-            completed = sum(item.status == "complete" for item in (baseline, git, env))
-            notes.append(f"Completed {completed} of 3 exposure/control requests.")
+        responses, assessments = [], {}
+        for kind, label, probe_path in (("git", "git_head", ".git/HEAD"), ("env", "environment", ".env")):
+            controls = []
+            for index in range(2):
+                name = ".wired2ai-missing-" + secrets.token_hex(16)
+                path = ".git/" + name if kind == "git" else name + ".env"
+                control = client.get(urljoin(client.base, path), follow=False)
+                controls.append(control)
+                responses.append((f"{label} control {index + 1}", control))
+            probe = client.get(urljoin(client.base, probe_path), follow=False)
+            responses.append((label, probe))
+            assessments[label] = exposure_assessment(probe, controls, kind)
+        complete = sum(item.status == "complete" for _, item in responses)
+        limited = [label for label, item in assessments.items() if item["comparison"]["status"] != "complete"]
+        selected = [label for label, item in assessments.items() if item.get("variable_names_truncated")]
+        status = "complete" if complete == 6 and not limited and not selected else "partial"
+        notes = ["HTTP 200 alone is never called a leak. Each artifact has two scoped missing-path controls. Similarity and format matches remain indicators, not proof of exposure."]
+        if complete < 6:
+            notes.append(f"Completed {complete} of 6 exposure/control requests.")
             notes.extend(f"{name}: {item.status}; {item.note or 'see referenced HTTP evidence'}."
-                         for name, item in (("Missing-path control", baseline), ("Git HEAD", git), ("Environment", env))
-                         if item.status != "complete")
+                         for name, item in responses if item.status != "complete")
+        for label, item in assessments.items():
+            if label in selected:
+                notes.append(f"{label}: kept {item['variable_names_retained']} of {item['assignment_count']} assignment names (limit {item['variable_names_limit']}).")
+            if label in limited:
+                notes.append(f"{label} comparison {item['comparison']['status']}: {item['comparison']['reason']}.")
+            elif item["classification"] == "inconclusive":
+                notes.append(f"{label}: {item['reason']}.")
         report.add("W005", "Git/environment exposure indicators", status,
-                   {"git_head": exposure_assessment(git, baseline, "git"), "environment": exposure_assessment(env, baseline, "env")},
-                   refs=list(dict.fromkeys(baseline.refs + git.refs + env.refs)),
+                   assessments,
+                   refs=list(dict.fromkeys(ref for _, item in responses for ref in item.refs)),
                    notes=notes)
     report.limits["http_requests_made"] = client.requests

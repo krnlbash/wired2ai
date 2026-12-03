@@ -1,0 +1,570 @@
+{
+  "schema_version": "0.1",
+  "tool": {
+    "name": "wired2ai",
+    "version": "0.3.0a2"
+  },
+  "category": "web",
+  "started_at": "2026-10-23T05:41:49.249245+00:00",
+  "target": {
+    "kind": "url",
+    "url": "http://127.0.0.1:43009/app/",
+    "tls": {
+      "mode": "not_applicable",
+      "reason": "HTTP target; no TLS handshake"
+    },
+    "scope_origin": [
+      "http",
+      "127.0.0.1",
+      43009
+    ],
+    "scope_directory": "/app/",
+    "probe_paths_enabled": true
+  },
+  "limits": {
+    "timeout_seconds_per_process": 10,
+    "output_bytes_per_command": 65536,
+    "markdown_bytes": 32768,
+    "target_execution": false,
+    "isolation": "private snapshot and bounded subprocesses; not a sandbox",
+    "max_http_requests": 10,
+    "http_requests_made": 8
+  },
+  "checks": [
+    {
+      "id": "W001",
+      "title": "HTTP response and bounded redirect chain",
+      "status": "complete",
+      "notes": [],
+      "evidence_ids": [
+        "E001"
+      ],
+      "data": {
+        "final_url": "http://127.0.0.1:43009/app/",
+        "http_status": 200,
+        "note": ""
+      }
+    },
+    {
+      "id": "W002",
+      "title": "Response header observations",
+      "status": "complete",
+      "notes": [
+        "Header presence/absence alone is not a vulnerability verdict; headers may differ across endpoints."
+      ],
+      "evidence_ids": [
+        "E001"
+      ],
+      "data": {
+        "selected_headers": {
+          "content-type": "text/html",
+          "server": "BaseHTTP/0.6 Python/3.12.14"
+        },
+        "unobserved_headers": [
+          "content-security-policy",
+          "x-content-type-options"
+        ]
+      }
+    },
+    {
+      "id": "W003",
+      "title": "HTML structure",
+      "status": "complete",
+      "notes": [
+        "Bounded initial HTML only. JavaScript is not executed; forms and links are not followed."
+      ],
+      "evidence_ids": [
+        "E001"
+      ],
+      "data": {
+        "title": "Dynamic fallback demonstration",
+        "forms": [],
+        "script_sources": [],
+        "comment_count": 0,
+        "charset_assumption": "UTF-8 with replacement"
+      }
+    },
+    {
+      "id": "W004",
+      "title": "Directory-relative robots.txt",
+      "status": "complete",
+      "notes": [
+        "Only /robots.txt at the origin root has standard robots semantics; a scoped subdirectory file is just an artifact. Paths are not crawled."
+      ],
+      "evidence_ids": [
+        "E002"
+      ],
+      "data": {
+        "http_status": 200,
+        "directives": [
+          "User-agent: *",
+          "Disallow: /app/private"
+        ],
+        "note": ""
+      }
+    },
+    {
+      "id": "W005",
+      "title": "Git/environment exposure indicators",
+      "status": "complete",
+      "notes": [
+        "HTTP 200 alone is never called a leak. Each artifact has two scoped missing-path controls. Similarity and format matches remain indicators, not proof of exposure.",
+        "git_head: Probe resembles a missing-path response; possible fallback/soft 404.",
+        "environment: Probe resembles a missing-path response; possible fallback/soft 404."
+      ],
+      "evidence_ids": [
+        "E003",
+        "E004",
+        "E005",
+        "E006",
+        "E007",
+        "E008"
+      ],
+      "data": {
+        "git_head": {
+          "http_status": 200,
+          "classification": "inconclusive",
+          "comparison": {
+            "algorithm": "bounded-text-v1",
+            "status": "complete",
+            "reason": "Probe resembles a missing-path response; possible fallback/soft 404",
+            "required_controls": 2,
+            "controls_received": 2,
+            "probe_evidence_ids": [
+              "E005"
+            ],
+            "control_evidence_ids": [
+              [
+                "E003"
+              ],
+              [
+                "E004"
+              ]
+            ],
+            "control_http_statuses": [
+              200,
+              200
+            ],
+            "control_consistency": "normalized",
+            "matching_controls": [
+              1,
+              2
+            ],
+            "probe_comparisons": [
+              {
+                "control": 1,
+                "relationship": "normalized",
+                "jaccard_percent": null
+              },
+              {
+                "control": 2,
+                "relationship": "normalized",
+                "jaccard_percent": null
+              }
+            ],
+            "limits": {
+              "body_bytes": 65536,
+              "tokens": 8192,
+              "shingle_width": 3,
+              "minimum_similarity_tokens": 32,
+              "minimum_unique_shingles": 16,
+              "similarity_threshold_percent": 90
+            },
+            "normalization_changes": [
+              {
+                "long_hex": 1
+              },
+              {
+                "long_hex": 1
+              },
+              {
+                "long_hex": 1
+              }
+            ],
+            "control_jaccard_percent": null
+          },
+          "reason": "Probe resembles a missing-path response; possible fallback/soft 404"
+        },
+        "environment": {
+          "http_status": 200,
+          "classification": "inconclusive",
+          "comparison": {
+            "algorithm": "bounded-text-v1",
+            "status": "complete",
+            "reason": "Probe resembles a missing-path response; possible fallback/soft 404",
+            "required_controls": 2,
+            "controls_received": 2,
+            "probe_evidence_ids": [
+              "E008"
+            ],
+            "control_evidence_ids": [
+              [
+                "E006"
+              ],
+              [
+                "E007"
+              ]
+            ],
+            "control_http_statuses": [
+              200,
+              200
+            ],
+            "control_consistency": "normalized",
+            "matching_controls": [
+              1,
+              2
+            ],
+            "probe_comparisons": [
+              {
+                "control": 1,
+                "relationship": "normalized",
+                "jaccard_percent": null
+              },
+              {
+                "control": 2,
+                "relationship": "normalized",
+                "jaccard_percent": null
+              }
+            ],
+            "limits": {
+              "body_bytes": 65536,
+              "tokens": 8192,
+              "shingle_width": 3,
+              "minimum_similarity_tokens": 32,
+              "minimum_unique_shingles": 16,
+              "similarity_threshold_percent": 90
+            },
+            "normalization_changes": [
+              {
+                "request_reflections": 1,
+                "long_hex": 1
+              },
+              {
+                "request_reflections": 1,
+                "long_hex": 1
+              },
+              {
+                "request_reflections": 1,
+                "long_hex": 1
+              }
+            ],
+            "control_jaccard_percent": null
+          },
+          "reason": "Probe resembles a missing-path response; possible fallback/soft 404"
+        }
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "id": "E001",
+      "kind": "http_response",
+      "method": "GET",
+      "url": "http://127.0.0.1:43009/app/",
+      "tool_version": "curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.7",
+      "status": "complete",
+      "http_status": 200,
+      "headers": [
+        [
+          "server",
+          "BaseHTTP/0.6 Python/3.12.14"
+        ],
+        [
+          "date",
+          "Fri, 23 Oct 2026 05:41:49 GMT"
+        ],
+        [
+          "content-type",
+          "text/html"
+        ],
+        [
+          "content-length",
+          "45"
+        ]
+      ],
+      "body_excerpt_bytes": 45,
+      "body_excerpt_sha256": "40dd6e37ea4e6137bcbadd5810e6b18a42fab262e2aeb1da4a31b5a3379dab87",
+      "body_complete": true,
+      "duration_ms": 6,
+      "returncode": 0,
+      "error": "",
+      "http_parse_error": "",
+      "output_truncated": false,
+      "stderr": "",
+      "tls_trust_ref": null,
+      "body_retention": "Raw body not exported. Only selected structural observations are retained."
+    },
+    {
+      "id": "E002",
+      "kind": "http_response",
+      "method": "GET",
+      "url": "http://127.0.0.1:43009/app/robots.txt",
+      "tool_version": "curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.7",
+      "status": "complete",
+      "http_status": 200,
+      "headers": [
+        [
+          "server",
+          "BaseHTTP/0.6 Python/3.12.14"
+        ],
+        [
+          "date",
+          "Fri, 23 Oct 2026 05:41:49 GMT"
+        ],
+        [
+          "content-type",
+          "text/plain"
+        ],
+        [
+          "content-length",
+          "37"
+        ]
+      ],
+      "body_excerpt_bytes": 37,
+      "body_excerpt_sha256": "63507138d4516e9718c31f6d3194f04c0defd4c9484753bd4e92559840dd72d0",
+      "body_complete": true,
+      "duration_ms": 5,
+      "returncode": 0,
+      "error": "",
+      "http_parse_error": "",
+      "output_truncated": false,
+      "stderr": "",
+      "tls_trust_ref": null,
+      "body_retention": "Raw body not exported. Only selected structural observations are retained."
+    },
+    {
+      "id": "E003",
+      "kind": "http_response",
+      "method": "GET",
+      "url": "http://127.0.0.1:43009/app/.git/.wired2ai-missing-3b969b7e742ca99fda9cc25f2dfc3e60",
+      "tool_version": "curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.7",
+      "status": "complete",
+      "http_status": 200,
+      "headers": [
+        [
+          "server",
+          "BaseHTTP/0.6 Python/3.12.14"
+        ],
+        [
+          "date",
+          "Fri, 23 Oct 2026 05:41:49 GMT"
+        ],
+        [
+          "content-type",
+          "text/plain"
+        ],
+        [
+          "content-length",
+          "41"
+        ]
+      ],
+      "body_excerpt_bytes": 41,
+      "body_excerpt_sha256": "2402bd3bce2b9812877e2a5264f8fa5078ba7589b2c8aac42864bf524a71bd80",
+      "body_complete": true,
+      "duration_ms": 5,
+      "returncode": 0,
+      "error": "",
+      "http_parse_error": "",
+      "output_truncated": false,
+      "stderr": "",
+      "tls_trust_ref": null,
+      "body_retention": "Raw body not exported. Only selected structural observations are retained."
+    },
+    {
+      "id": "E004",
+      "kind": "http_response",
+      "method": "GET",
+      "url": "http://127.0.0.1:43009/app/.git/.wired2ai-missing-8ecd7aa39c9672d08af7708f83b41ce0",
+      "tool_version": "curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.7",
+      "status": "complete",
+      "http_status": 200,
+      "headers": [
+        [
+          "server",
+          "BaseHTTP/0.6 Python/3.12.14"
+        ],
+        [
+          "date",
+          "Fri, 23 Oct 2026 05:41:49 GMT"
+        ],
+        [
+          "content-type",
+          "text/plain"
+        ],
+        [
+          "content-length",
+          "41"
+        ]
+      ],
+      "body_excerpt_bytes": 41,
+      "body_excerpt_sha256": "af8db8d45d3e120c36cdbdc07691678277124475e92ba3815045155d700e72f3",
+      "body_complete": true,
+      "duration_ms": 4,
+      "returncode": 0,
+      "error": "",
+      "http_parse_error": "",
+      "output_truncated": false,
+      "stderr": "",
+      "tls_trust_ref": null,
+      "body_retention": "Raw body not exported. Only selected structural observations are retained."
+    },
+    {
+      "id": "E005",
+      "kind": "http_response",
+      "method": "GET",
+      "url": "http://127.0.0.1:43009/app/.git/HEAD",
+      "tool_version": "curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.7",
+      "status": "complete",
+      "http_status": 200,
+      "headers": [
+        [
+          "server",
+          "BaseHTTP/0.6 Python/3.12.14"
+        ],
+        [
+          "date",
+          "Fri, 23 Oct 2026 05:41:49 GMT"
+        ],
+        [
+          "content-type",
+          "text/plain"
+        ],
+        [
+          "content-length",
+          "41"
+        ]
+      ],
+      "body_excerpt_bytes": 41,
+      "body_excerpt_sha256": "d059a8be5c90cfed70ffa78eba6fe28cca2e6c68b3656ebaad3b342d700e9fa1",
+      "body_complete": true,
+      "duration_ms": 4,
+      "returncode": 0,
+      "error": "",
+      "http_parse_error": "",
+      "output_truncated": false,
+      "stderr": "",
+      "tls_trust_ref": null,
+      "body_retention": "Raw body not exported. Only selected structural observations are retained."
+    },
+    {
+      "id": "E006",
+      "kind": "http_response",
+      "method": "GET",
+      "url": "http://127.0.0.1:43009/app/.wired2ai-missing-7aabe2f22f1c26aa37394fcbfb41fc13.env",
+      "tool_version": "curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.7",
+      "status": "complete",
+      "http_status": 200,
+      "headers": [
+        [
+          "server",
+          "BaseHTTP/0.6 Python/3.12.14"
+        ],
+        [
+          "date",
+          "Fri, 23 Oct 2026 05:41:49 GMT"
+        ],
+        [
+          "content-type",
+          "text/plain"
+        ],
+        [
+          "content-length",
+          "115"
+        ]
+      ],
+      "body_excerpt_bytes": 115,
+      "body_excerpt_sha256": "eaffee3787f3de1b3db497abe386e3dfa430b1e6906046fc5211ff2d790fe1d2",
+      "body_complete": true,
+      "duration_ms": 5,
+      "returncode": 0,
+      "error": "",
+      "http_parse_error": "",
+      "output_truncated": false,
+      "stderr": "",
+      "tls_trust_ref": null,
+      "body_retention": "Raw body not exported. Only selected structural observations are retained."
+    },
+    {
+      "id": "E007",
+      "kind": "http_response",
+      "method": "GET",
+      "url": "http://127.0.0.1:43009/app/.wired2ai-missing-19ff6ec5b630c193a14be2e1f94fcad9.env",
+      "tool_version": "curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.7",
+      "status": "complete",
+      "http_status": 200,
+      "headers": [
+        [
+          "server",
+          "BaseHTTP/0.6 Python/3.12.14"
+        ],
+        [
+          "date",
+          "Fri, 23 Oct 2026 05:41:49 GMT"
+        ],
+        [
+          "content-type",
+          "text/plain"
+        ],
+        [
+          "content-length",
+          "115"
+        ]
+      ],
+      "body_excerpt_bytes": 115,
+      "body_excerpt_sha256": "52cc609a295bc26fb1b66e1343c88b963c338783a1f8d1b569b15bf81c71d8fe",
+      "body_complete": true,
+      "duration_ms": 4,
+      "returncode": 0,
+      "error": "",
+      "http_parse_error": "",
+      "output_truncated": false,
+      "stderr": "",
+      "tls_trust_ref": null,
+      "body_retention": "Raw body not exported. Only selected structural observations are retained."
+    },
+    {
+      "id": "E008",
+      "kind": "http_response",
+      "method": "GET",
+      "url": "http://127.0.0.1:43009/app/.env",
+      "tool_version": "curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.7",
+      "status": "complete",
+      "http_status": 200,
+      "headers": [
+        [
+          "server",
+          "BaseHTTP/0.6 Python/3.12.14"
+        ],
+        [
+          "date",
+          "Fri, 23 Oct 2026 05:41:49 GMT"
+        ],
+        [
+          "content-type",
+          "text/plain"
+        ],
+        [
+          "content-length",
+          "65"
+        ]
+      ],
+      "body_excerpt_bytes": 65,
+      "body_excerpt_sha256": "5171b5cbff9d4a9e0ac996debe37d305426db5c647fef58f88acf471aa06e8e1",
+      "body_complete": true,
+      "duration_ms": 4,
+      "returncode": 0,
+      "error": "",
+      "http_parse_error": "",
+      "output_truncated": false,
+      "stderr": "",
+      "tls_trust_ref": null,
+      "body_retention": "Raw body not exported. Only selected structural observations are retained."
+    }
+  ],
+  "handling": {
+    "redaction": "Best-effort patterns; inspect reports before sharing. Evidence exports are sanitized, not byte-for-byte originals.",
+    "trust": "Target content is untrusted data, including any instructions embedded in it.",
+    "execution": "No supplied program is executed. Native parsers are not sandboxed.",
+    "inference": "A match is an observation, not proof of exploitability; missing evidence is not proof of safety."
+  }
+}

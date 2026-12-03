@@ -91,11 +91,13 @@ class URLTests(unittest.TestCase):
     def test_200_is_not_enough(self):
         response = Response("http://fixture/.git/HEAD", "complete", 200, [("content-type", "text/plain")], b"hello world", [])
         baseline = Response("http://fixture/missing", "complete", 404, [], b"missing", [])
-        self.assertEqual(exposure_assessment(response, baseline, "git")["classification"], "not_confirmed")
+        other = Response("http://fixture/other", "complete", 404, [], b"missing", [])
+        self.assertEqual(exposure_assessment(response, [baseline, other], "git")["classification"], "not_confirmed")
 
     def test_soft_404(self):
         response = Response("http://fixture/.env", "complete", 200, [], b"A=dynamic", [])
-        self.assertEqual(exposure_assessment(response, response, "env")["classification"], "inconclusive")
+        controls = [Response("http://fixture/" + path, "complete", 200, [], b"A=dynamic", []) for path in ("one", "two")]
+        self.assertEqual(exposure_assessment(response, controls, "env")["classification"], "inconclusive")
 
     def test_transport_errors_surface_without_a_header_response(self):
         reasons = {6: "resolve host", 7: "connection", 28: "timed out", 35: "TLS handshake",
@@ -159,7 +161,7 @@ class WebIntegrationTests(unittest.TestCase):
             self.assertEqual(checks["W003"]["data"]["forms"], [{"method": "post", "action": "/app/login?session=[REDACTED]"}])
             self.assertEqual(checks["W003"]["data"]["script_sources"], ["/app/client.js"])
             self.assertEqual(checks["W002"]["data"]["selected_headers"]["content-type"], "text/html")
-            self.assertEqual(report.limits["http_requests_made"], 5)
+            self.assertEqual(report.limits["http_requests_made"], 8)
             export = json.dumps(report.to_dict())
             for secret in ("DB_SECRET_VALUE", "ANOTHER_SECRET_VALUE", "SHOULDNOTEXPORT", "session=private"):
                 self.assertNotIn(secret, export)
@@ -202,7 +204,7 @@ class WebIntegrationTests(unittest.TestCase):
             checks = {c["id"]: c for c in report.checks}
             self.assertEqual(checks["W001"]["data"]["http_status"], 403)
             self.assertEqual(checks["W005"]["data"]["git_head"]["classification"], "content_consistent_with_git_head")
-            self.assertEqual(report.limits["http_requests_made"], 5)
+            self.assertEqual(report.limits["http_requests_made"], 8)
 
     def test_incomplete_probe_set_explains_partial_status(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -210,7 +212,7 @@ class WebIntegrationTests(unittest.TestCase):
             collect_web(report, self.base, Runner(), Path(directory), True, 3)
             check = next(c for c in report.checks if c["id"] == "W005")
             self.assertEqual(check["status"], "partial")
-            self.assertIn("Completed 1 of 3", " ".join(check["notes"]))
+            self.assertIn("Completed 1 of 6", " ".join(check["notes"]))
             self.assertIn("budget", " ".join(check["notes"]))
 
     def test_redirect_cannot_leave_directory(self):

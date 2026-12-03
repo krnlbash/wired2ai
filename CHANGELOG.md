@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.0a2 — 2026-10-23
+
+Second web/crypto increment; release label `v0.3.0-alpha.2`.
+
+- Give Git HEAD and environment probes two distinct missing-path controls each, scoped to the corresponding directory/suffix. A full run uses eight requests before entry redirects; the default cap remains ten.
+- Add bounded whole-body UTF-8 comparison, reflection/volatile-field normalization and conservative three-token-group similarity. Require consistent control status, media type and bodies before emitting a distinct content indicator.
+- Mark matching, unstable or artifact-shaped controls inconclusive. Treat unusable controls and comparison byte/token limits as partial with reasons; do not infer exposure from a truncated prefix.
+- Tighten the supported environment subset to single-line assignments plus blank/comment lines. Export at most 50 names with observed/retained counts and an explicit partial note; never export values.
+- Link each assessment to its probe and controls, retain numeric method metadata, and surface classifications in the bounded Markdown brief without exporting normalized bodies or token groups.
+- Add 31 regression/integration tests and a disposable dynamic-fallback demo. Reproduce two misleading indicators with the prior classifier and verify the new inconclusive results while retaining distinct artifact fixtures.
+- Refresh all examples and browser-upload instructions. Keep custom-CA HTTPS, PCAPNG, PE, packet summaries and prior reporting fixes.
+
+Manual Kali testing remains pending at the maintainer's request. Local package
+verification and the heuristic's limits are recorded separately in the docs.
+
 ## 0.3.0a1 — 2026-10-22
 
 First increment of the web/crypto milestone; release label `v0.3.0-alpha.1`.

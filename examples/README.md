@@ -9,7 +9,7 @@ synthetic flag string. There is no real challenge secret or private key.
 wired2ai triage examples/crypto-demo.txt --category crypto --out ./demo-run
 ```
 
-`crypto-report/` is the actual report produced by installed wired2ai 0.3.0a1
+`crypto-report/` is the actual report produced by installed wired2ai 0.3.0a2
 during validation on the documented Ubuntu host. Its source timestamps and tool
 versions describe that one run.
 Your timestamps may differ after downloading/extracting the example. The input
@@ -25,7 +25,7 @@ resolutions. It contains no real network traffic or keys.
 wired2ai triage examples/pcapng-demo.pcapng --category forensics --out ./pcapng-demo-run
 ```
 
-`pcapng-report/` is the actual installed 0.3.0a1 report. The expected F002 result
+`pcapng-report/` is the actual installed 0.3.0a2 report. The expected F002 result
 is two packets, two interfaces, 138 captured packet bytes, no anomalies and no
 decryption-secrets blocks. Five checks complete and three generic raw/native
 collectors are deliberately skipped. F004 additionally observes two IPv4/UDP packets and numeric port pair 55000→4242.
@@ -53,7 +53,7 @@ Do not execute the fixture. The generator and collector never load it or its DLL
 wired2ai triage examples/pe-demo.bin --category re --out ./pe-demo-run
 ```
 
-`pe-report/` is the actual installed 0.3.0a1 RE report: nine checks complete on
+`pe-report/` is the actual installed 0.3.0a2 RE report: nine checks complete on
 the documented host. Expected import names, ordinals, forwarded exports, byte
 offsets and interpretation limits are listed in [PE coverage](../docs/PE.md).
 
@@ -81,7 +81,7 @@ wired2ai triage examples/packet-demo.pcap --out ./packet-demo-run
 python3 examples/make_packet_demo.py /tmp/wired2ai-packets.pcap
 ```
 
-`packet-report/` is the actual installed 0.3.0a1 report: four complete, three
+`packet-report/` is the actual installed 0.3.0a2 report: four complete, three
 skipped and one partial check. F004 is deliberately partial because three
 packets require follow-up. Expected counts, offsets, export policy and
 limitations are documented in [packet coverage](../docs/PACKETS.md).
@@ -97,8 +97,22 @@ loopback HTTPS server, and runs the installed CLI with `--ca-bundle` and all
 probes. It requires OpenSSL/curl and removes temporary keys on normal exit.
 It does not install a CA in any trust store or contact a public target.
 
-`https-report/` is actual installed 0.3.0a1 output: five complete checks, six
-evidence records (one trust configuration and five HTTP responses). Git HEAD
+`https-report/` is actual installed 0.3.0a2 output: five complete checks, nine
+evidence records (one trust configuration and eight HTTP responses). Git HEAD
 and environment content are synthetic indicators; no real secret is present.
 The environment value is omitted. Ports, CA hashes, timestamps and timings
 differ on each run. See [TLS scope](../docs/TLS.md) for failure cases and limits.
+
+## Dynamic soft-404 responses
+
+```bash
+.venv/bin/python examples/make_soft404_demo.py --out ./runs/soft404-demo
+```
+
+`make_soft404_demo.py` runs a disposable loopback server returning changing
+artifact-shaped fallback text. `soft404-report/` is actual installed 0.3.0a2
+output: five completed checks and eight HTTP records. W005's Git HEAD and
+environment classifications are both inconclusive because their bodies match
+normalized missing-path controls. The brief surfaces these results explicitly.
+Random path names, fallback identifiers, ports and hashes vary between runs;
+raw fallback values are omitted. See [web controls](../docs/WEB-CONTROLS.md).

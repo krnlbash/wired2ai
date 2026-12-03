@@ -23,7 +23,7 @@ network I/O; file triage does not intentionally request a network resource.
 | `--markdown-kib N` | 32 | 8–256; UTF-8 byte budget, not tokens |
 | `--max-file-mib N` | 32 | 1–256; triage only; complete snapshot required |
 | `--max-requests N` | 10 | 1–20; web only; redirects count |
-| `--probe-paths` | Off | Up to four additional scoped GETs: robots, missing-path control, Git HEAD, environment |
+| `--probe-paths` | Off | Up to seven extra scoped GETs: robots, two Git controls + HEAD, two environment controls + .env |
 | `--ca-bundle FILE` | curl default trust | HTTPS only; certificate-only PEM, at most 1 MiB and 256 blocks; bounded private snapshot |
 | `--strict` | Off | Exit 1 for failed/timeout/unavailable checks |
 
@@ -44,6 +44,13 @@ bundles or an HTTP target exit 2 before curl runs or a report is created. TLS
 verification failures write failed HTTP evidence; `--strict` then exits 1.
 Trust policy and bundle hash are recorded separately from handshake results.
 See [TLS scope, evidence fields and demo](TLS.md).
+
+A complete probe run now costs eight GETs before entry-page redirects. Each
+artifact requires two distinct, usable missing-path responses. W005 can finish
+with `inconclusive` classifications; `complete` does not establish exposure.
+Unusable/limited comparisons or capped assignment-name selection make it partial.
+See [web controls](WEB-CONTROLS.md) for request order, fixed comparison thresholds,
+evidence fields and false-positive/false-negative limits.
 
 ## Check statuses and exit codes
 
@@ -75,7 +82,7 @@ missing; inspect its JSON for coverage decisions.
 - K001–K004: statistics, encoding candidates, literal RSA checks, public PEM/X.509 data.
 - F001–F003: statistics, supported container structure, optional ExifTool metadata.
 - F004: bounded packet-header summary for recognized PCAP/PCAPNG; not applicable to other files.
-- W001–W005: response/redirects, headers, HTML, optional robots, optional exposure indicators.
+- W001–W005: response/redirects, headers, HTML, optional robots, optional exposure indicators with two controls per artifact.
 
 For PE inputs, P/R001 is the header check, P/R002 covers layout and mitigation
 declarations, P/R003 covers ordinary imports and P/R004 covers exports. A header
@@ -99,6 +106,11 @@ PE names/ordinals, section permissions, entropy samples, RVA mappings, forwarder
 and certificate/trailing-data fields are documented in [PE coverage](PE.md).
 No deep-mode switch is needed. Auto category selection routes MZ candidates to
 RE; the PE parser still validates the signature and supported header structure.
+
+W005 adds per-artifact `comparison` metadata and explicit references for the
+probe and both controls. Body features stay in memory. Environment names are
+limited to 50, with observed/retained counts and a truncation flag; values are
+omitted. The Markdown brief preserves a compact classification summary.
 
 ## Export behavior
 

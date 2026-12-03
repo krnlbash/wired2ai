@@ -25,6 +25,7 @@ writing the JSON, evidence files and size-bounded Markdown brief.
 | `pcapng.py` | Bounded PCAPNG sections/interfaces/packet metadata, exact timestamps and numeric DSB observations |
 | `web.py` | HTTP(S) scope, redirects, trust-policy evidence, metadata, HTML structure and optional probes |
 | `tls.py` | Bounded certificate-only CA admission, private snapshot and bundle metadata |
+| `soft404.py` | Bounded text normalization, control consistency and numeric similarity metadata; no body-feature export |
 | `report.py` | Common check/evidence contract, redaction, private files and Markdown budget |
 
 There is intentionally no general-purpose plugin loader in this alpha.
@@ -45,7 +46,9 @@ category data. No cloud provider SDK or Python runtime package is required.
 - A valid base64 decoding is a candidate interpretation. Entropy is descriptive,
   not a reliable cipher classifier.
 - HTTP 200 is not an exposed-secret verdict. Git/environment checks require
-  recognizable content, compare a missing-path control and retain uncertainty.
+  recognizable content and two consistent missing-path controls per artifact.
+  Similarity suppresses a content lead; it never proves exposure. Completed
+  comparisons can be inconclusive. See [web controls](WEB-CONTROLS.md).
 - Loading a CA bundle proves only local syntax acceptance. The requested TLS
   policy is separate from each curl handshake result; it is not a vulnerability verdict.
 - PNG CRCs and ZIP/PCAP/PCAPNG structure checks are limited parser observations, not

@@ -135,6 +135,12 @@ class Report:
         highlights = ""
         for check in report["checks"]:
             data = check["data"]
+            if check["id"] == "W005" and data.get("git_head"):
+                highlights = "## Web exposure observations\n\n"
+                for label, key in (("Git HEAD", "git_head"), ("Environment", "environment")):
+                    item = data[key]
+                    highlights += f"- W005 {label}: {item['classification']}. {item.get('reason', 'Content indicator requires manual verification.')}\n"
+                highlights += f"- Evidence: {', '.join(check['evidence_ids'])}. See W005 for control comparisons and bounds.\n"
             if check["id"] in ("P001", "R001") and data.get("format") == "pe":
                 highlights = ("## PE observations\n\n"
                               f"- {check['id']}: {data['optional_header']}, machine {data['machine_code']}, "
